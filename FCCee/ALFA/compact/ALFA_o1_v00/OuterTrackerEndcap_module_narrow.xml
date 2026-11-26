@@ -1,0 +1,13 @@
+<lccdd>
+<comment> One row of a 5 cm ALFA endcap string: two sensors side by side,
+peripheries on the outer edges </comment>
+
+<!-- Left sensor x<0 -->
+<component name="Left_Sensor_periphery" sensitive="False" ymin="-OTBar_mod_z / 2." ymax="OTBar_mod_z / 2." xmin="-OTEnd_narrow_half_gap - OTBar_sens_rphi" xmax="-OTEnd_narrow_half_gap - OTBar_sens_rphi_sensitive" vis="OTBarPeripheryVis"/>
+<component name="Left_Sensor_Active" sensitive="True" ymin="-OTBar_mod_z / 2." ymax="OTBar_mod_z / 2." xmin="-OTEnd_narrow_half_gap - OTBar_sens_rphi_sensitive" xmax="-OTEnd_narrow_half_gap" vis="OTBarSensitiveVis"/>
+
+<!-- Right sensor x>0 -->
+<component name="Right_Sensor_periphery" sensitive="False" ymin="-OTBar_mod_z / 2." ymax="OTBar_mod_z / 2." xmin="OTEnd_narrow_half_gap + OTBar_sens_rphi_sensitive" xmax="OTEnd_narrow_half_gap + OTBar_sens_rphi" vis="OTBarPeripheryVis"/>
+<component name="Right_Sensor_Active" sensitive="True" ymin="-OTBar_mod_z / 2." ymax="OTBar_mod_z / 2." xmin="OTEnd_narrow_half_gap" xmax="OTEnd_narrow_half_gap + OTBar_sens_rphi_sensitive" vis="OTBarSensitiveVis"/>
+
+</lccdd>

@@ -1,0 +1,919 @@
+<!-- Changes :
+o1_v00 : IDEA Silicon Wrapper disks, imported as is 
+o1_v01 : ALFA barrel module and electronics on both faces, on a test bench
+of 9 strings
+o1_v02 : four double-sided disks (EC1 to EC4), each made of two half-disks
+(Ds) with a carbon fibre / Airex sandwich support; horizontal strings, 5 cm wide around the
+hole and 10 cm wide elsewhere (endcap design of 20/11/2026). Builder: 
+OuterTrackerEndcap_detailed_o1_v01; layout written by FCCee/ALFA/scripts/make_ot_endcap_layers.py
+-->
+<lccdd>
+<!--
+    ALFA Outer Tracker endcap.
+    Strings of ALFA modules on both faces of four disks. The builder is a copy
+    of the IDEA vertex endcap
+    builder (A. Ilg) with a disk support added; module, electronics and cooling
+    are those of the ALFA barrel.
+-->
+<comment>ALFA Outer Tracker endcap</comment>
+    <define>
+
+             <!-- endcap string dimensions: for now the we set it to the total barrel module string before detailing the staves  -->
+            <constant name="OTEnd_mod_xshift"   value="(OTBar_mod_rphi + OTBar_mod_rphi_spacing) / 2."/> <!-- centre of each module in a row -->
+            <constant name="OTEnd_string_width" value="OTBar_Cooling_Plate_width"/>  <!-- widest part across the string: the cold plate -->
+            <constant name="OTEnd_mod_length"   value="OTBar_mod_z"/>                <!-- one module, along the string -->
+            <constant name="OTEnd_mod_step"     value="OTBar_mod_z_spacing"/>        <!-- gap between modules along the string -->
+
+                        <!-- Electronics and cooling of one face -->
+                        <!-- pipe formula : the endcap builder only builds boxes, so we need to calculate the equivalent thickness of the pipe -->
+            <constant name="OTEnd_front_cooling_z" value="OTBar_Flex_thickness + OTBar_HDI_thickness + OTBar_sens_Copper_thickness + OTBar_Sensitive_thickness"/>
+            <constant name="OTEnd_pipe_width"    value="2 * OTBar_Cooling_Pipe_outer_radius"/>
+            <constant name="OTEnd_pipe_wall_eq"  value="pi * (OTBar_Cooling_Pipe_outer_radius*OTBar_Cooling_Pipe_outer_radius - OTBar_Cooling_Pipe_inner_radius*OTBar_Cooling_Pipe_inner_radius) / OTEnd_pipe_width"/>
+            <constant name="OTEnd_pipe_fluid_eq" value="pi * OTBar_Cooling_Pipe_inner_radius*OTBar_Cooling_Pipe_inner_radius / OTEnd_pipe_width"/>
+            <constant name="OTEnd_face_thickness" value="OTEnd_front_cooling_z + OTBar_Cooling_Plate_thickness + OTEnd_pipe_wall_eq + OTEnd_pipe_fluid_eq"/>
+ 
+                        <!-- Back face: the same layers in reverse order -->
+            <constant name="OTEnd_back_plate_z"  value="OTEnd_pipe_fluid_eq + OTEnd_pipe_wall_eq"/>
+            <constant name="OTEnd_back_sensor_z" value="OTEnd_back_plate_z + OTBar_Cooling_Plate_thickness"/>
+            <!-- Disk support: carbon fibre / Airex / carbon fibre sandwich, built as two half-disks (Ds) -->
+            <constant name="OTEnd_support_CF_thickness" value="7.5*mm"/>
+            <constant name="OTEnd_support_foam_thickness" value="30*mm"/>
+            <constant name="OTEnd_support_thickness" value="OTEnd_support_CF_thickness + OTEnd_support_foam_thickness + OTEnd_support_CF_thickness"/>
+            <constant name="OTEnd_D_gap" value="1*mm"/> <!-- gap between the two half-disks, not sure yet of the value-->
+            <!-- 5cm strings, the ones bordering inner radius of the disk-->
+            <constant name="OTEnd_narrow_half_gap" value="OTBar_mod_rphi_spacing / 2."/> <!-- 0.05mm-->
+            <constant name="OTEnd_narrow_width" value="2 * OTBar_sens_rphi + OTBar_mod_rphi_spacing"/>
+            <constant name="OTEnd_narrow_plate_width" value="OTEnd_narrow_width + 2 * 0.2*mm"/>
+            <constant name="OTEnd_narrow_pipe_offset" value="OTEnd_narrow_half_gap + OTBar_sens_rphi - OTBar_sens_rphi_periphery / 2."/> 
+            <!--Disks--> 
+            <constant name="OTEnd_disk_thickness" value="2 * OTEnd_face_thickness + OTEnd_support_thickness"/>
+            <constant name="OTEnd_zref_shift" value="0*mm"/> <!-- shift the z reference of the disks to the middle of the support-->
+            <!-- Envelope -->
+            <constant name="OTEnd_env_angle" value="140*mrad"/>
+            <constant name="OTEnd_env_shift" value="43.01*mm"/>
+            <constant name="OTEnd_env_safety" value="1*mm"/>
+
+            <!-- BEGIN GENERATED CONSTANTS -->
+            <constant name="OTEnd_EC1_z"    value="1479.109*mm"/>
+            <constant name="OTEnd_EC1_rmin" value="177.10*mm"/>
+            <constant name="OTEnd_EC1_rmax" value="1738.5*mm"/>
+            <constant name="OTEnd_EC2_z"    value="1665.272*mm"/>
+            <constant name="OTEnd_EC2_rmin" value="202.40*mm"/>
+            <constant name="OTEnd_EC2_rmax" value="1738.5*mm"/>
+            <constant name="OTEnd_EC3_z"    value="1850.123*mm"/>
+            <constant name="OTEnd_EC3_rmin" value="227.70*mm"/>
+            <constant name="OTEnd_EC3_rmax" value="1738.5*mm"/>
+            <constant name="OTEnd_EC4_z"    value="2034.013*mm"/>
+            <constant name="OTEnd_EC4_rmin" value="253.00*mm"/>
+            <constant name="OTEnd_EC4_rmax" value="1738.5*mm"/>
+            <!-- END GENERATED CONSTANTS -->
+            <constant name="OTEnd_env_zmin" value="OTEnd_EC1_z - OTEnd_zref_shift - OTEnd_env_safety"/>
+            <constant name="OTEnd_env_zmax" value="OTEnd_EC4_z - OTEnd_zref_shift + OTEnd_disk_thickness + OTEnd_env_safety"/>
+    </define>        
+
+
+    <!--  Definition of the readout segmentation/definition  -->
+    <readouts>
+        <readout name="OTEndcapCollection">
+            <id>${GlobalTrackerReadoutID}</id>
+        </readout>
+    </readouts>
+
+
+    <!-- Detailed endcap using tile of 12 ATLASPix3 modules -->
+    <!-- Vertex disks -->
+    <detectors>
+        <detector id="DetID_OTEndcap" name="OTEndcap" vis="SiWrVis" type="OuterTrackerEndcap_detailed_o1_v01" readout="OTEndcapCollection" reflect="true" region="OTEndcapRegion">
+            <envelope vis="SiWrVis">
+                <!-- One cone per side. Inner radius on the envelope line r = |z| tan(140 mrad) - 43.01 mm,
+                outer radius just outside the disks. z planes must increase along the cone. -->
+                <shape type="BooleanShape" operation="Union" material="Air">
+                    <shape type="Polycone" startphi="0" deltaphi="2.0*pi*rad">
+                        <zplane z="OTEnd_env_zmin" rmin="OTEnd_env_zmin * tan(OTEnd_env_angle) - OTEnd_env_shift" rmax="OTEnd_EC1_rmax + OTEnd_env_safety"/>
+                        <zplane z="OTEnd_env_zmax" rmin="OTEnd_env_zmax * tan(OTEnd_env_angle) - OTEnd_env_shift" rmax="OTEnd_EC1_rmax + OTEnd_env_safety"/>
+                    </shape>
+                    <shape type="Polycone" startphi="0" deltaphi="2.0*pi*rad">
+                        <zplane z="-OTEnd_env_zmax" rmin="OTEnd_env_zmax * tan(OTEnd_env_angle) - OTEnd_env_shift" rmax="OTEnd_EC1_rmax + OTEnd_env_safety"/>
+                        <zplane z="-OTEnd_env_zmin" rmin="OTEnd_env_zmin * tan(OTEnd_env_angle) - OTEnd_env_shift" rmax="OTEnd_EC1_rmax + OTEnd_env_safety"/>
+                    </shape>
+                </shape>
+            </envelope> 
+            <comment>Silicon wrapper disks</comment>
+
+            <type_flags type=" DetType_TRACKER + DetType_PIXEL + DetType_ENDCAP"/>
+
+            <!-- One row of the ALFA module string, front face (facing the interaction point).
+                 Same layers and order as the bottom string of an ALFA barrel stave, with r replaced by z. -->
+            <module name="OTEndModuleFront">
+                <components name="OTEndFlex" z_offset="0*mm">
+                    <component thickness="OTBar_Flex_Kapton_thickness"    width="OTBar_Flex_width" z_offset="0*mm" material="Kapton" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Coverlay_thickness"  width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness" material="Coverlay" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Aluminium_thickness" width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness + OTBar_Flex_Coverlay_thickness" material="Aluminum" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Epoxy_thickness"     width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness + OTBar_Flex_Coverlay_thickness + OTBar_Flex_Aluminium_thickness" material="Epoxy" vis="OTBarFlexVis"/>
+                </components>
+
+                <components name="OTEndHDI" z_offset="OTBar_Flex_thickness">
+                    <component thickness="OTBar_HDI_Coverlay_thickness"  width="OTBar_HDI_width" z_offset="0*mm" material="Coverlay" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Aluminium_thickness" width="OTBar_HDI_width" z_offset="OTBar_HDI_Coverlay_thickness" material="Aluminum" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Prepreg_thickness"   width="OTBar_HDI_width" z_offset="OTBar_HDI_Coverlay_thickness + OTBar_HDI_Aluminium_thickness" material="Prepreg" vis="OTBarHDIVis"/>
+                </components>
+
+                <components name="OTEndSensorCu" z_offset="OTBar_Flex_thickness + OTBar_HDI_thickness">
+                    <component thickness="OTBar_sens_Copper_thickness" width="OTBar_sens_Copper_width" z_offset="0*mm" material="Copper" vis="OTBarCopperVis"/>
+                </components>
+
+                <sensor name="OTEndSensor" z_offset="OTBar_Flex_thickness + OTBar_HDI_thickness + OTBar_sens_Copper_thickness" thickness="OTBar_Sensitive_thickness" material="Silicon">
+                    <include ref="OuterTrackerEndcap_module.xml"/>
+                </sensor>
+
+                <components name="OTEndCooling" z_offset="OTEnd_front_cooling_z">
+                    <component thickness="OTBar_Cooling_Plate_CFleece_thickness" width="OTBar_Cooling_Plate_width" z_offset="0*mm" material="CarbonFleece" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_K13D2U_thickness"  width="OTBar_Cooling_Plate_width" z_offset="OTBar_Cooling_Plate_CFleece_thickness" material="K13D2U" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CPaper_thickness"  width="OTBar_Cooling_Plate_width" z_offset="OTBar_Cooling_Plate_CFleece_thickness + OTBar_Cooling_Plate_K13D2U_thickness" material="CarbonPaper" vis="OTBarCoolingPlateVis"/>
+                    <!-- Pipes: boxes with the same cross-section area as the barrel's round pipes -->
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="-OTBar_Cooling_Pipe_offset" z_offset="OTBar_Cooling_Plate_thickness" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="-OTBar_Cooling_Pipe_offset" z_offset="OTBar_Cooling_Plate_thickness + OTEnd_pipe_wall_eq" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="+OTBar_Cooling_Pipe_offset" z_offset="OTBar_Cooling_Plate_thickness" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="+OTBar_Cooling_Pipe_offset" z_offset="OTBar_Cooling_Plate_thickness + OTEnd_pipe_wall_eq" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                </components>
+            </module>
+
+                        <!-- One row of the ALFA module string, back face: the front face mirrored in z
+                 (like the top string of an ALFA barrel stave). -->
+            <module name="OTEndModuleBack">
+                <components name="OTEndCooling" z_offset="0*mm">
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="-OTBar_Cooling_Pipe_offset" z_offset="0*mm" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="-OTBar_Cooling_Pipe_offset" z_offset="OTEnd_pipe_fluid_eq" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="+OTBar_Cooling_Pipe_offset" z_offset="0*mm" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="+OTBar_Cooling_Pipe_offset" z_offset="OTEnd_pipe_fluid_eq" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CPaper_thickness"  width="OTBar_Cooling_Plate_width" z_offset="OTEnd_back_plate_z" material="CarbonPaper" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_K13D2U_thickness"  width="OTBar_Cooling_Plate_width" z_offset="OTEnd_back_plate_z + OTBar_Cooling_Plate_CPaper_thickness" material="K13D2U" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CFleece_thickness" width="OTBar_Cooling_Plate_width" z_offset="OTEnd_back_plate_z + OTBar_Cooling_Plate_CPaper_thickness + OTBar_Cooling_Plate_K13D2U_thickness" material="CarbonFleece" vis="OTBarCoolingPlateVis"/>
+                </components>
+
+                <sensor name="OTEndSensor" z_offset="OTEnd_back_sensor_z" thickness="OTBar_Sensitive_thickness" material="Silicon">
+                    <include ref="OuterTrackerEndcap_module.xml"/>
+                </sensor>
+
+                <components name="OTEndSensorCu" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness">
+                    <component thickness="OTBar_sens_Copper_thickness" width="OTBar_sens_Copper_width" z_offset="0*mm" material="Copper" vis="OTBarCopperVis"/>
+                </components>
+
+                <components name="OTEndHDI" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness + OTBar_sens_Copper_thickness">
+                    <component thickness="OTBar_HDI_Prepreg_thickness"   width="OTBar_HDI_width" z_offset="0*mm" material="Prepreg" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Aluminium_thickness" width="OTBar_HDI_width" z_offset="OTBar_HDI_Prepreg_thickness" material="Aluminum" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Coverlay_thickness"  width="OTBar_HDI_width" z_offset="OTBar_HDI_Prepreg_thickness + OTBar_HDI_Aluminium_thickness" material="Coverlay" vis="OTBarHDIVis"/>
+                </components>
+
+                <components name="OTEndFlex" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness + OTBar_sens_Copper_thickness + OTBar_HDI_thickness">
+                    <component thickness="OTBar_Flex_Epoxy_thickness"     width="OTBar_Flex_width" z_offset="0*mm" material="Epoxy" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Aluminium_thickness" width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness" material="Aluminum" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Coverlay_thickness"  width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness + OTBar_Flex_Aluminium_thickness" material="Coverlay" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Kapton_thickness"    width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness + OTBar_Flex_Aluminium_thickness + OTBar_Flex_Coverlay_thickness" material="Kapton" vis="OTBarFlexVis"/>
+                </components>
+            </module>
+                        <!-- One row of a 5 cm string, front face: the same layers as OTEndModuleFront, half as wide,
+                 with the two sensors' peripheries on the outer edges and a pipe under each. -->
+            <module name="OTEndNarrowModuleFront">
+                <components name="OTEndFlex" z_offset="0*mm">
+                    <component thickness="OTBar_Flex_Kapton_thickness"    width="OTBar_Flex_width" z_offset="0*mm" material="Kapton" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Coverlay_thickness"  width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness" material="Coverlay" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Aluminium_thickness" width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness + OTBar_Flex_Coverlay_thickness" material="Aluminum" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Epoxy_thickness"     width="OTBar_Flex_width" z_offset="OTBar_Flex_Kapton_thickness + OTBar_Flex_Coverlay_thickness + OTBar_Flex_Aluminium_thickness" material="Epoxy" vis="OTBarFlexVis"/>
+                </components>
+
+                <components name="OTEndHDI" z_offset="OTBar_Flex_thickness">
+                    <component thickness="OTBar_HDI_Coverlay_thickness"  width="OTEnd_narrow_width" z_offset="0*mm" material="Coverlay" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Aluminium_thickness" width="OTEnd_narrow_width" z_offset="OTBar_HDI_Coverlay_thickness" material="Aluminum" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Prepreg_thickness"   width="OTEnd_narrow_width" z_offset="OTBar_HDI_Coverlay_thickness + OTBar_HDI_Aluminium_thickness" material="Prepreg" vis="OTBarHDIVis"/>
+                </components>
+
+                <components name="OTEndSensorCu" z_offset="OTBar_Flex_thickness + OTBar_HDI_thickness">
+                    <component thickness="OTBar_sens_Copper_thickness" width="OTEnd_narrow_width" z_offset="0*mm" material="Copper" vis="OTBarCopperVis"/>
+                </components>
+
+                <sensor name="OTEndSensor" z_offset="OTBar_Flex_thickness + OTBar_HDI_thickness + OTBar_sens_Copper_thickness" thickness="OTBar_Sensitive_thickness" material="Silicon">
+                    <include ref="OuterTrackerEndcap_module_narrow.xml"/>
+                </sensor>
+
+                <components name="OTEndCooling" z_offset="OTEnd_front_cooling_z">
+                    <component thickness="OTBar_Cooling_Plate_CFleece_thickness" width="OTEnd_narrow_plate_width" z_offset="0*mm" material="CarbonFleece" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_K13D2U_thickness"  width="OTEnd_narrow_plate_width" z_offset="OTBar_Cooling_Plate_CFleece_thickness" material="K13D2U" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CPaper_thickness"  width="OTEnd_narrow_plate_width" z_offset="OTBar_Cooling_Plate_CFleece_thickness + OTBar_Cooling_Plate_K13D2U_thickness" material="CarbonPaper" vis="OTBarCoolingPlateVis"/>
+                    <!-- Pipes: boxes with the same cross-section area as the barrel's round pipes -->
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="-OTEnd_narrow_pipe_offset" z_offset="OTBar_Cooling_Plate_thickness" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="-OTEnd_narrow_pipe_offset" z_offset="OTBar_Cooling_Plate_thickness + OTEnd_pipe_wall_eq" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="+OTEnd_narrow_pipe_offset" z_offset="OTBar_Cooling_Plate_thickness" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="+OTEnd_narrow_pipe_offset" z_offset="OTBar_Cooling_Plate_thickness + OTEnd_pipe_wall_eq" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                </components>
+            </module>
+
+            <!-- One row of a 5 cm string, back face: OTEndNarrowModuleFront mirrored in z. -->
+            <module name="OTEndNarrowModuleBack">
+                <components name="OTEndCooling" z_offset="0*mm">
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="-OTEnd_narrow_pipe_offset" z_offset="0*mm" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="-OTEnd_narrow_pipe_offset" z_offset="OTEnd_pipe_fluid_eq" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTEnd_pipe_fluid_eq" width="OTEnd_pipe_width" offset="+OTEnd_narrow_pipe_offset" z_offset="0*mm" material="OpteonSF10" vis="OTBarCoolingFluidVis"/>
+                    <component thickness="OTEnd_pipe_wall_eq"  width="OTEnd_pipe_width" offset="+OTEnd_narrow_pipe_offset" z_offset="OTEnd_pipe_fluid_eq" material="Kapton" vis="OTBarCoolingPipeVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CPaper_thickness"  width="OTEnd_narrow_plate_width" z_offset="OTEnd_back_plate_z" material="CarbonPaper" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_K13D2U_thickness"  width="OTEnd_narrow_plate_width" z_offset="OTEnd_back_plate_z + OTBar_Cooling_Plate_CPaper_thickness" material="K13D2U" vis="OTBarCoolingPlateVis"/>
+                    <component thickness="OTBar_Cooling_Plate_CFleece_thickness" width="OTEnd_narrow_plate_width" z_offset="OTEnd_back_plate_z + OTBar_Cooling_Plate_CPaper_thickness + OTBar_Cooling_Plate_K13D2U_thickness" material="CarbonFleece" vis="OTBarCoolingPlateVis"/>
+                </components>
+
+                <sensor name="OTEndSensor" z_offset="OTEnd_back_sensor_z" thickness="OTBar_Sensitive_thickness" material="Silicon">
+                    <include ref="OuterTrackerEndcap_module_narrow.xml"/>
+                </sensor>
+
+                <components name="OTEndSensorCu" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness">
+                    <component thickness="OTBar_sens_Copper_thickness" width="OTEnd_narrow_width" z_offset="0*mm" material="Copper" vis="OTBarCopperVis"/>
+                </components>
+
+                <components name="OTEndHDI" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness + OTBar_sens_Copper_thickness">
+                    <component thickness="OTBar_HDI_Prepreg_thickness"   width="OTEnd_narrow_width" z_offset="0*mm" material="Prepreg" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Aluminium_thickness" width="OTEnd_narrow_width" z_offset="OTBar_HDI_Prepreg_thickness" material="Aluminum" vis="OTBarHDIVis"/>
+                    <component thickness="OTBar_HDI_Coverlay_thickness"  width="OTEnd_narrow_width" z_offset="OTBar_HDI_Prepreg_thickness + OTBar_HDI_Aluminium_thickness" material="Coverlay" vis="OTBarHDIVis"/>
+                </components>
+
+                <components name="OTEndFlex" z_offset="OTEnd_back_sensor_z + OTBar_Sensitive_thickness + OTBar_sens_Copper_thickness + OTBar_HDI_thickness">
+                    <component thickness="OTBar_Flex_Epoxy_thickness"     width="OTBar_Flex_width" z_offset="0*mm" material="Epoxy" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Aluminium_thickness" width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness" material="Aluminum" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Coverlay_thickness"  width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness + OTBar_Flex_Aluminium_thickness" material="Coverlay" vis="OTBarFlexVis"/>
+                    <component thickness="OTBar_Flex_Kapton_thickness"    width="OTBar_Flex_width" z_offset="OTBar_Flex_Epoxy_thickness + OTBar_Flex_Aluminium_thickness + OTBar_Flex_Coverlay_thickness" material="Kapton" vis="OTBarFlexVis"/>
+                </components>
+            </module>
+
+            <!-- BEGIN GENERATED LAYERS -->
+            <comment> EC1 support: two half-disks of carbon fibre / Airex / carbon fibre </comment>
+            <support name="OTEnd_EC1_support" z="OTEnd_EC1_z - OTEnd_zref_shift + OTEnd_face_thickness" rmin="OTEnd_EC1_rmin" rmax="OTEnd_EC1_rmax" gap="OTEnd_D_gap">
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+                <slice thickness="OTEnd_support_foam_thickness" material="AirexR82"    vis="OTEndSupportFoamVis"/>
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+            </support>
+
+            <comment> EC2 support: two half-disks of carbon fibre / Airex / carbon fibre </comment>
+            <support name="OTEnd_EC2_support" z="OTEnd_EC2_z - OTEnd_zref_shift + OTEnd_face_thickness" rmin="OTEnd_EC2_rmin" rmax="OTEnd_EC2_rmax" gap="OTEnd_D_gap">
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+                <slice thickness="OTEnd_support_foam_thickness" material="AirexR82"    vis="OTEndSupportFoamVis"/>
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+            </support>
+
+            <comment> EC3 support: two half-disks of carbon fibre / Airex / carbon fibre </comment>
+            <support name="OTEnd_EC3_support" z="OTEnd_EC3_z - OTEnd_zref_shift + OTEnd_face_thickness" rmin="OTEnd_EC3_rmin" rmax="OTEnd_EC3_rmax" gap="OTEnd_D_gap">
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+                <slice thickness="OTEnd_support_foam_thickness" material="AirexR82"    vis="OTEndSupportFoamVis"/>
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+            </support>
+
+            <comment> EC4 support: two half-disks of carbon fibre / Airex / carbon fibre </comment>
+            <support name="OTEnd_EC4_support" z="OTEnd_EC4_z - OTEnd_zref_shift + OTEnd_face_thickness" rmin="OTEnd_EC4_rmin" rmax="OTEnd_EC4_rmax" gap="OTEnd_D_gap">
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+                <slice thickness="OTEnd_support_foam_thickness" material="AirexR82"    vis="OTEndSupportFoamVis"/>
+                <slice thickness="OTEnd_support_CF_thickness"   material="CarbonFiber" vis="OTEndSupportCFVis"/>
+            </support>
+
+            <comment> EC1 front face, flavour L7: 74 strings (14 of 5 cm, 60 of 10 cm), 756 module rows </comment>
+            <layer id="0" z="OTEnd_EC1_z - OTEnd_zref_shift" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1641.600*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1641.600*mm" offset="-192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1540.600*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1540.600*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1439.600*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1439.600*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1338.600*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1338.600*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1237.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1237.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1136.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1136.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1035.600*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1035.600*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="934.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="934.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="833.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="833.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="732.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="732.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="631.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="631.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="530.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="530.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="429.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="429.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="328.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="328.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="227.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="227.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="892.443*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="-892.443*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="928.538*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="-928.538*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="943.826*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="-943.826*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="945.650*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="-945.650*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="943.826*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="-943.826*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="928.538*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="-928.538*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="892.443*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="-892.443*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-227.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-227.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-328.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-328.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-429.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-429.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-530.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-530.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-631.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-631.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-732.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-732.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-833.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-833.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-934.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-934.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1035.600*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1035.600*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1136.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1136.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1237.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1237.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1338.600*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1338.600*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1439.600*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1439.600*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1540.600*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1540.600*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1641.600*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1641.600*mm" offset="-192.600*mm"/>
+            </layer>
+
+            <comment> EC1 back face, flavour L7: 74 strings (14 of 5 cm, 60 of 10 cm), 756 module rows </comment>
+            <layer id="1" z="OTEnd_EC1_z - OTEnd_zref_shift + OTEnd_face_thickness + OTEnd_support_thickness" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1641.600*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1641.600*mm" offset="-192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1540.600*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1540.600*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1439.600*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1439.600*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1338.600*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1338.600*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1237.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1237.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1136.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1136.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1035.600*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1035.600*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="934.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="934.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="833.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="833.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="732.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="732.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="631.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="631.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="530.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="530.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="429.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="429.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="328.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="328.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="227.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="227.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="892.443*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="-892.443*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="928.538*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="-928.538*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="943.826*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="-943.826*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="945.650*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="-945.650*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="943.826*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="-943.826*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="928.538*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="-928.538*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="892.443*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="-892.443*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-227.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-227.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-328.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-328.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-429.600*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-429.600*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-530.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-530.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-631.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-631.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-732.600*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-732.600*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-833.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-833.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-934.600*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-934.600*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1035.600*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1035.600*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1136.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1136.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1237.600*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1237.600*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1338.600*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1338.600*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1439.600*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1439.600*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1540.600*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1540.600*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1641.600*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1641.600*mm" offset="-192.600*mm"/>
+            </layer>
+
+            <comment> EC2 front face, flavour L8: 76 strings (16 of 5 cm, 60 of 10 cm), 756 module rows </comment>
+            <layer id="2" z="OTEnd_EC2_z - OTEnd_zref_shift" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleFront" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="1666.900*mm" offset="128.550*mm"/>
+                <stave module="OTEndModuleFront" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="1666.900*mm" offset="-128.550*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1565.900*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1565.900*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1464.900*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1464.900*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1363.900*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1363.900*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1262.900*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1262.900*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1161.900*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1161.900*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1060.900*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1060.900*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="959.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="959.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="858.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="858.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="757.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="757.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="656.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="656.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="555.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="555.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="454.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="454.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="353.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="353.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="252.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="252.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="902.368*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="-902.368*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="943.805*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="-943.805*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="964.510*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="-964.510*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="906.900*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="-906.900*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="906.900*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="-906.900*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="964.510*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="-964.510*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="943.805*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="-943.805*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="902.368*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="-902.368*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-252.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-252.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-353.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-353.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-454.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-454.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-555.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-555.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-656.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-656.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-757.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-757.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-858.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-858.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-959.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-959.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1060.900*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1060.900*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1161.900*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1161.900*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1262.900*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1262.900*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1363.900*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1363.900*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1464.900*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1464.900*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1565.900*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1565.900*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="-1666.900*mm" offset="128.550*mm"/>
+                <stave module="OTEndModuleFront" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="-1666.900*mm" offset="-128.550*mm"/>
+            </layer>
+
+            <comment> EC2 back face, flavour L8: 76 strings (16 of 5 cm, 60 of 10 cm), 756 module rows </comment>
+            <layer id="3" z="OTEnd_EC2_z - OTEnd_zref_shift + OTEnd_face_thickness + OTEnd_support_thickness" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleBack" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="1666.900*mm" offset="128.550*mm"/>
+                <stave module="OTEndModuleBack" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="1666.900*mm" offset="-128.550*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1565.900*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1565.900*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1464.900*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1464.900*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1363.900*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1363.900*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1262.900*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1262.900*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1161.900*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1161.900*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1060.900*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1060.900*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="959.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="959.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="858.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="858.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="757.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="757.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="656.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="656.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="555.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="555.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="454.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="454.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="353.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="353.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="252.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="252.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="902.368*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="-902.368*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="943.805*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="-943.805*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="964.510*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="-964.510*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="906.900*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="-906.900*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="906.900*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="-906.900*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="964.510*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="-964.510*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="943.805*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="-943.805*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="902.368*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="-902.368*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-252.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-252.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-353.900*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-353.900*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-454.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-454.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-555.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-555.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-656.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-656.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-757.900*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-757.900*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-858.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-858.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-959.900*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-959.900*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1060.900*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1060.900*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1161.900*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1161.900*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1262.900*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1262.900*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1363.900*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1363.900*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1464.900*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1464.900*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1565.900*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1565.900*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="-1666.900*mm" offset="128.550*mm"/>
+                <stave module="OTEndModuleBack" nmodules="2" step="OTEnd_mod_step" dz="0*mm" r="-1666.900*mm" offset="-128.550*mm"/>
+            </layer>
+
+            <comment> EC3 front face, flavour L9: 74 strings (18 of 5 cm, 56 of 10 cm), 758 module rows </comment>
+            <layer id="4" z="OTEnd_EC3_z - OTEnd_zref_shift" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1591.200*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1591.200*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1490.200*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1490.200*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1389.200*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1389.200*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1288.200*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1288.200*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1187.200*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1187.200*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1086.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1086.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="985.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="985.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="884.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="884.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="783.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="783.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="682.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="682.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="581.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="581.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="480.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="480.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="379.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="379.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="278.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="278.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="202.400*mm" offset="911.607*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="202.400*mm" offset="-911.607*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="957.844*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="-957.844*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="919.160*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="-919.160*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="930.784*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="-930.784*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="932.200*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="-932.200*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="930.784*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="-930.784*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="919.160*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="-919.160*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="957.844*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="-957.844*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-202.400*mm" offset="911.607*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-202.400*mm" offset="-911.607*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-278.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-278.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-379.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-379.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-480.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-480.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-581.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-581.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-682.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-682.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-783.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-783.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-884.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-884.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-985.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-985.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1086.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1086.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1187.200*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1187.200*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1288.200*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1288.200*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1389.200*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1389.200*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1490.200*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1490.200*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1591.200*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleFront" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1591.200*mm" offset="-256.650*mm"/>
+            </layer>
+
+            <comment> EC3 back face, flavour L9: 74 strings (18 of 5 cm, 56 of 10 cm), 758 module rows </comment>
+            <layer id="5" z="OTEnd_EC3_z - OTEnd_zref_shift + OTEnd_face_thickness + OTEnd_support_thickness" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1591.200*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="1591.200*mm" offset="-256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1490.200*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="1490.200*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1389.200*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1389.200*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1288.200*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1288.200*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1187.200*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1187.200*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1086.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1086.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="985.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="985.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="884.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="884.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="783.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="783.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="682.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="682.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="581.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="581.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="480.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="480.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="379.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="379.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="278.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="278.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="202.400*mm" offset="911.607*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="202.400*mm" offset="-911.607*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="957.844*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="151.800*mm" offset="-957.844*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="919.160*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="101.200*mm" offset="-919.160*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="930.784*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="50.600*mm" offset="-930.784*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="932.200*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="0.000*mm" offset="-932.200*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="930.784*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-50.600*mm" offset="-930.784*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="919.160*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-101.200*mm" offset="-919.160*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="957.844*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-151.800*mm" offset="-957.844*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-202.400*mm" offset="911.607*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-202.400*mm" offset="-911.607*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-278.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-278.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-379.200*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-379.200*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-480.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-480.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-581.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-581.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-682.200*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-682.200*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-783.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-783.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-884.200*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-884.200*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-985.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-985.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1086.200*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1086.200*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1187.200*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1187.200*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1288.200*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1288.200*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1389.200*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1389.200*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1490.200*mm" offset="384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="6" step="OTEnd_mod_step" dz="0*mm" r="-1490.200*mm" offset="-384.750*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1591.200*mm" offset="256.650*mm"/>
+                <stave module="OTEndModuleBack" nmodules="4" step="OTEnd_mod_step" dz="0*mm" r="-1591.200*mm" offset="-256.650*mm"/>
+            </layer>
+
+            <comment> EC4 front face, flavour L10: 76 strings (20 of 5 cm, 56 of 10 cm), 768 module rows </comment>
+            <layer id="6" z="OTEnd_EC4_z - OTEnd_zref_shift" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1616.500*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1616.500*mm" offset="-192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1515.500*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1515.500*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1414.500*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1414.500*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1313.500*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1313.500*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1212.500*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1212.500*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1111.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1111.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1010.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1010.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="909.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="909.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="808.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="808.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="707.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="707.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="606.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="606.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="505.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="505.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="404.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="404.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="303.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="303.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="227.700*mm" offset="920.283*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="227.700*mm" offset="-920.283*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="906.862*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="-906.862*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="936.357*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="-936.357*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="952.378*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="-952.378*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="957.500*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="-957.500*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="957.500*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="-957.500*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="952.378*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="-952.378*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="936.357*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="-936.357*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="906.862*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="-906.862*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-227.700*mm" offset="920.283*mm"/>
+                <stave module="OTEndNarrowModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-227.700*mm" offset="-920.283*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-303.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-303.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-404.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-404.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-505.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-505.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-606.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-606.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-707.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-707.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-808.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-808.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-909.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-909.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1010.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1010.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1111.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1111.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1212.500*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1212.500*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1313.500*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1313.500*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1414.500*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1414.500*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1515.500*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1515.500*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1616.500*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleFront" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1616.500*mm" offset="-192.600*mm"/>
+            </layer>
+
+            <comment> EC4 back face, flavour L10: 76 strings (20 of 5 cm, 56 of 10 cm), 768 module rows </comment>
+            <layer id="7" z="OTEnd_EC4_z - OTEnd_zref_shift + OTEnd_face_thickness + OTEnd_support_thickness" nphi="1" phi0="90*deg">
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1616.500*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="1616.500*mm" offset="-192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1515.500*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="1515.500*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1414.500*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="1414.500*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1313.500*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="1313.500*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1212.500*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="1212.500*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1111.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1111.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1010.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="1010.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="909.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="909.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="808.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="808.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="707.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="707.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="606.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="606.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="505.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="505.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="404.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="404.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="303.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="303.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="227.700*mm" offset="920.283*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="227.700*mm" offset="-920.283*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="906.862*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="177.100*mm" offset="-906.862*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="936.357*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="126.500*mm" offset="-936.357*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="952.378*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="75.900*mm" offset="-952.378*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="957.500*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="25.300*mm" offset="-957.500*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="957.500*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-25.300*mm" offset="-957.500*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="952.378*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-75.900*mm" offset="-952.378*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="936.357*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-126.500*mm" offset="-936.357*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="906.862*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-177.100*mm" offset="-906.862*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-227.700*mm" offset="920.283*mm"/>
+                <stave module="OTEndNarrowModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-227.700*mm" offset="-920.283*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-303.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-303.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-404.500*mm" offset="833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="13" step="OTEnd_mod_step" dz="0*mm" r="-404.500*mm" offset="-833.100*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-505.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-505.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-606.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-606.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-707.500*mm" offset="769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="12" step="OTEnd_mod_step" dz="0*mm" r="-707.500*mm" offset="-769.050*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-808.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-808.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-909.500*mm" offset="705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="11" step="OTEnd_mod_step" dz="0*mm" r="-909.500*mm" offset="-705.000*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1010.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1010.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1111.500*mm" offset="640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="10" step="OTEnd_mod_step" dz="0*mm" r="-1111.500*mm" offset="-640.950*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1212.500*mm" offset="576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="9" step="OTEnd_mod_step" dz="0*mm" r="-1212.500*mm" offset="-576.900*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1313.500*mm" offset="512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="8" step="OTEnd_mod_step" dz="0*mm" r="-1313.500*mm" offset="-512.850*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1414.500*mm" offset="448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="7" step="OTEnd_mod_step" dz="0*mm" r="-1414.500*mm" offset="-448.800*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1515.500*mm" offset="320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="5" step="OTEnd_mod_step" dz="0*mm" r="-1515.500*mm" offset="-320.700*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1616.500*mm" offset="192.600*mm"/>
+                <stave module="OTEndModuleBack" nmodules="3" step="OTEnd_mod_step" dz="0*mm" r="-1616.500*mm" offset="-192.600*mm"/>
+            </layer>
+            <!-- END GENERATED LAYERS -->
+        </detector>
+    </detectors>   
+
+    <!-- Plugin needed for the surfaces-->
+    <plugins>
+        <plugin name="DD4hep_GenericSurfaceInstallerPlugin">
+            <argument value="OTEndcap"/> 
+            <argument value="dimension=2"/>
+            <argument value="u_x=-1."/>
+            <argument value="v_y=1."/>
+            <argument value="n_z=-1."/>
+        </plugin>
+    </plugins>
+</lccdd>

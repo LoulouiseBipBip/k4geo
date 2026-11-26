@@ -234,6 +234,14 @@
     <fraction n="0.000316" ref="PMMA" />
   </material>
 
+  <!-- Airex R82.60: polyetherimide (PEI, C37H24N2O6) foam, 60 kg/m3 /!\ TO CHECK -->
+  <material name="AirexR82" state="solid">
+    <D type="density" unit="g/cm3" value="0.060"/>
+    <composite n="37" ref="C"/>
+    <composite n="24" ref="H"/>
+    <composite n="2" ref="N"/>
+    <composite n="6" ref="O"/>
+  </material>
 
   <material name="CarbonFiber" state="solid">
     <MEE unit="eV" value="70.7270877537631"/>
