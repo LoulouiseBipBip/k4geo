@@ -55,7 +55,7 @@
     <vis name="OTEndCoolingPipeVis" alpha="1.0" r="1.0" g="1.0" b="1.0" showDaughters="true" visible="false"/>
     <vis name="OTEndCoolingFluidVis" alpha="1.0" r="0.0" g="0.0" b="1.0" showDaughters="true" visible="false"/>
     <vis name="OTEndSupportCFVis" alpha="1.0" r="0.25" g="0.25" b="0.25" showDaughters="true" visible="true"/>
-    <vis name="OTEndSupportFoamVis" alpha="0.4" r="0.95" g="0.85" b="0.55" showDaughters="true" visible="true"/>
+    <vis name="OTEndSupportFoamVis" alpha="1.0" r="0.95" g="0.85" b="0.55" showDaughters="true" visible="true"/>
   </display>
 
 </lccdd>

@@ -234,13 +234,22 @@
     <fraction n="0.000316" ref="PMMA" />
   </material>
 
-  <!-- Airex R82.60: polyetherimide (PEI, C37H24N2O6) foam, 60 kg/m3 /!\ TO CHECK -->
+  <!-- Airex R82.80: polyetherimide (PEI, C37H24N2O6) foam, 80 kg/m3 (DRD8 WP2 note of 24/11/2026:
+       X0 = 41.35 g/cm2, i.e. 516.8 cm at 80 kg/m3; cell air and adhesive not included) -->
   <material name="AirexR82" state="solid">
-    <D type="density" unit="g/cm3" value="0.060"/>
+    <D type="density" unit="g/cm3" value="0.080"/>
     <composite n="37" ref="C"/>
     <composite n="24" ref="H"/>
     <composite n="2" ref="N"/>
     <composite n="6" ref="O"/>
+  </material>
+ <!-- Nomex HC48: aramid honeycomb, 48 kg/m3 (DRD8 WP2 note of 08/12/2026: X0 = 41.60 g/cm2, cell air and adhesive not included) -->
+  <material name="NomexHC48" state="solid">
+  <D type="density" unit="g/cm3" value="0.048"/>
+  <fraction n="0.74903" ref="C"/>
+  <fraction n="0.04965" ref="H"/>
+  <fraction n="0.05879" ref="N"/>
+  <fraction n="0.14253" ref="O"/>
   </material>
 
   <material name="CarbonFiber" state="solid">

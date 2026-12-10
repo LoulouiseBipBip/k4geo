@@ -9,7 +9,10 @@
 //   Now that we have modules of differnet width, the definition does not hold.
 // - New <support> element, continuous disk support made of two half-disks,
 //   separated by a gap (22.11.2026 gap value not fixed). Made stacked along z
-//   carbon fiber, foam, fiber. 
+//   carbon fiber, foam, fiber.
+// - Components can be tubes along the string (cooling pipes), with the same
+//   convention as VertexBarrel_detailed_o1_v03: no 'width', but
+//   'inner_radius' / 'outer_radius'; their z extent is 2 * outer_radius.
 //
 //  Author     : A. Ilg
 //
@@ -46,6 +49,7 @@ using dd4hep::Material;
 using dd4hep::PlacedVolume;
 using dd4hep::Position;
 using dd4hep::Ref_t;
+using dd4hep::RotationX;
 using dd4hep::RotationZYX;
 using dd4hep::SensitiveDetector;
 using dd4hep::Transform3D;
@@ -53,6 +57,7 @@ using dd4hep::Translation3D;
 using dd4hep::Tube;
 using dd4hep::Volume;
 using dd4hep::WARNING;
+using dd4hep::ExtrudedPolygon;
 
 static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector sens) {
   xml_det_t x_det = e;
@@ -77,12 +82,15 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
     string name;
     double z_offset;
     double offset;
-    vector<double> thicknesses;
+    vector<double> thicknesses; // extent in z; 2 * outer radius for a tube
     vector<double> widths;
     vector<double> offsets;
     vector<double> z_offsets;
     vector<Material> materials;
     vector<string> viss;
+    vector<bool> isTube; // true: cylinder along the string (e.g. cooling pipe), false: box
+    vector<double> inner_radii;
+    vector<double> outer_radii;
   };
 
   // Struct to support end-of-stave structures
@@ -147,11 +155,18 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
       xml_coll_t c_component(c_components, _U(component));
       for (c_component.reset(); c_component; ++c_component) {
         xml_comp_t component = c_component;
-        double thickness = component.thickness();
+        // Same convention as VertexBarrel_detailed_o1_v03: a component with a width is a box, a component
+        // without width but with inner_radius / outer_radius is a tube (cooling pipe or fluid) along the
+        // string. For a tube, thickness = 2 * outer_radius and z_offset is where the tube's bounding box starts
+        bool isTube = !component.hasAttr(_Unicode(width));
+        double thickness = isTube ? 2. * component.outer_radius() : component.thickness();
         if (thickness == 0.)
           continue; // Skip components with zero thickness
         components.thicknesses.push_back(thickness);
-        components.widths.push_back(component.width());
+        components.isTube.push_back(isTube);
+        components.inner_radii.push_back(isTube ? component.inner_radius() : 0.);
+        components.outer_radii.push_back(isTube ? component.outer_radius() : 0.);
+        components.widths.push_back(isTube ? thickness : component.width());
         components.offsets.push_back(component.offset(0));
         components.z_offsets.push_back(component.z_offset(0));
         components.materials.push_back(theDetector.material(component.materialStr()));
@@ -307,17 +322,22 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
     module_information_list.push_back(m);
   }
   // Collect disk supports
-  // <support name z rmin rmax gap> with <slice thickness material vis/> children
-  // Each slice is two half disks (Tube) right D x>0, left D x<0
-
+  // <support name z rmin rmax gap step> with <slice thickness material vis/> children.
+  // Each slice is two half-disks ("Ds"): a top D and a bottom D. The disk is cut along the line
+  //     y = +step for x < 0   and   y = -step for x > 0,
+  // which jumps from +step to -step at x = 0, inside the hole. With step = 0 the cut is the
+  // straight line y = 0; with step = half a line pitch the cut runs between two lines of
+  // strings even when a line of strings sits on y = 0. The two Ds are then pulled apart along y,
+  // by gap/2 each, which opens a gap of width "gap" along the cut.
+  // The bottom D is the top D turned by 180 degrees around z
   struct support_slice {
     double z_centre;
     double thickness;
-    Volume right, left;
+    Volume top, bottom;
   };
   struct support_information {
     string name;
-    double gap;
+    double gap; // the top D is placed gap/2 above its nominal position, the bottom D gap/2 below
     vector<support_slice> slices;
   };
   vector<support_information> supports;
@@ -325,24 +345,55 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
     xml_comp_t x_sup = si;
     support_information s;
     s.name = x_sup.nameStr("support");
-    s.gap = getAttrOrDefault(x_sup, _Unicode(gap), 0.0);
+    double gap = getAttrOrDefault(x_sup, _Unicode(gap), 0.0);
+    double step = getAttrOrDefault(x_sup, _Unicode(step), 0.0);
     double rmin = x_sup.rmin();
     double rmax = x_sup.rmax();
+    if (step >= rmin)
+      throw runtime_error(det_name + ": support " + s.name + ": the step of the cut must stay inside the hole");
+    s.gap = gap;
+
+    // Outline of the top D in (x, y), clockwise, as one polygon, before the Ds are pulled apart. Its lower edge is the cut line: y_right for
+    // x > 0 and y_left for x < 0; the step between the two is inside the hole, so the outline is:
+    // cut line on the right, outer arc, cut line on the left, then the edge of the hole back to the
+    // start. The arcs are polygons with their vertices on the circles and a sagitta of at most
+    // arc_tolerance. The gap is made when placing: the top D goes up by gap/2, the bottom D down.
+    double y_left = +step;  // lower edge of the top D for x < 0
+    double y_right = -step; // lower edge of the top D for x > 0
+    const double arc_tolerance = 0.05 * dd4hep::mm;
+    vector<double> px, py;
+    auto add_arc = [&](double r, double phi_from, double phi_to) { // both ends included
+      double max_dphi = 2. * acos(1. - arc_tolerance / r);
+      int n = max(1, int(ceil(fabs(phi_to - phi_from) / max_dphi)));
+      for (int i = 0; i <= n; ++i) {
+        double phi = phi_from + (phi_to - phi_from) * i / n;
+        px.push_back(r * cos(phi));
+        py.push_back(r * sin(phi));
+      }
+    };
+    add_arc(rmax, asin(y_right / rmax), M_PI - asin(y_left / rmax)); // outer edge, right to left
+    add_arc(rmin, M_PI - asin(y_left / rmin), asin(y_right / rmin)); // hole, left to right
+    // TGeoXtru convention: vertices clockwise. Viewers (JSROOT) take the orientation of the side
+    // faces from the vertex order: anticlockwise, the side walls face inwards and are not drawn.
+    reverse(px.begin(), px.end());
+    reverse(py.begin(), py.end());
+
     double z_slice = x_sup.z();
     int iSlice = 0;
     for (xml_coll_t li(x_sup, _U(slice)); li; ++li, ++iSlice) {
       xml_comp_t x_slice = li;
       support_slice sl;
       sl.thickness = x_slice.thickness();
-      sl.z_centre = z_slice +sl.thickness / 2.;
+      sl.z_centre = z_slice + sl.thickness / 2.;
       Material mat = theDetector.material(x_slice.materialStr());
       string slice_name = s.name + _toString(iSlice, "_slice%d");
-      Tube right_shape(rmin, rmax, sl.thickness / 2., -M_PI / 2., M_PI / 2.);
-      Tube left_shape(rmin, rmax, sl.thickness / 2., M_PI / 2., 3. * M_PI / 2.);
-      sl.right = Volume(slice_name + "_right", right_shape, mat);
-      sl.left = Volume(slice_name +"_left", left_shape, mat);
-      sl.right.setVisAttributes(theDetector, x_slice.visStr());
-      sl.left.setVisAttributes(theDetector, x_slice.visStr());
+      double h = sl.thickness / 2.;
+      ExtrudedPolygon top_shape(px, py, {-h, +h}, {0., 0.}, {0., 0.}, {1., 1.});
+      sl.top = Volume(slice_name + "_top", top_shape, mat);
+      sl.top.setVisAttributes(theDetector, x_slice.visStr());
+      // Same shape, own volume, so that the bottom D carries its own name in the geometry tree
+      sl.bottom = Volume(slice_name + "_bottom", top_shape, mat);
+      sl.bottom.setVisAttributes(theDetector, x_slice.visStr());
       s.slices.push_back(sl);
       z_slice += sl.thickness;
     }
@@ -373,10 +424,14 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
     DetElement sideDE(sdet, side_name, side);
     sideDE.setPlacement(pv);
     // Place disk supports
-    for (const auto& s : supports) {
-      for (const auto& sl : s.slices) {
-        side_assembly.placeVolume(sl.right, Position(+s.gap / 2., 0., side * sl.z_centre));
-        side_assembly.placeVolume(sl.left, Position(-s.gap / 2., 0., side * sl.z_centre));
+    for (const auto& sup : supports) {
+      for (const auto& sl : sup.slices) {
+        // Pull the Ds apart by the gap. The strings of each D are moved by the same amount in the
+        // compact file (stave r = y +- OTEnd_D_gap / 2), so they stay on their D.
+        Position top_centre(0., +sup.gap / 2., side * sl.z_centre);
+        Position bottom_centre(0., -sup.gap / 2., side * sl.z_centre);
+        side_assembly.placeVolume(sl.top, top_centre);                                               // top D
+        side_assembly.placeVolume(sl.bottom, Transform3D(RotationZYX(M_PI, 0., 0.), bottom_centre)); // bottom D
       }
     }
 
@@ -522,11 +577,18 @@ static Ref_t create_detector(Detector& theDetector, xml_h e, SensitiveDetector s
 
                 // Volumes for stave elements cannot be defined for all staves together as they can have different
                 // lengths
-                Box ele_box = Box(component.widths[i] / 2., stave_length / 2., component.thicknesses[i] / 2.);
-                Volume ele_vol = Volume(component.name + _toString(i, "_%d"), ele_box, component.materials[i]);
-                ele_vol.setAttributes(theDetector, x_det.regionStr(), x_det.limitsStr(), component.viss[i]);
-
-                pv = component_assembly.placeVolume(ele_vol, pos);
+                if (component.isTube[i]) {
+                  // Tube along the string (local y): built along z, then turned by 90 degrees around x
+                  Tube ele_tube = Tube(component.inner_radii[i], component.outer_radii[i], stave_length / 2.);
+                  Volume ele_vol = Volume(component.name + _toString(i, "_%d"), ele_tube, component.materials[i]);
+                  ele_vol.setAttributes(theDetector, x_det.regionStr(), x_det.limitsStr(), component.viss[i]);
+                  pv = component_assembly.placeVolume(ele_vol, Transform3D(RotationX(M_PI / 2.), pos));
+                } else {
+                  Box ele_box = Box(component.widths[i] / 2., stave_length / 2., component.thicknesses[i] / 2.);
+                  Volume ele_vol = Volume(component.name + _toString(i, "_%d"), ele_box, component.materials[i]);
+                  ele_vol.setAttributes(theDetector, x_det.regionStr(), x_det.limitsStr(), component.viss[i]);
+                  pv = component_assembly.placeVolume(ele_vol, pos);
+                }
               }
               component_assembly->GetShape()->ComputeBBox();
             }
